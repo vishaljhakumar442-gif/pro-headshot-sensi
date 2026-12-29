@@ -1,0 +1,8 @@
+{
+  "name": "Remix Pro Headshot Sensi",
+  "description": "Generate custom Free Fire sensitivity settings and DPI tips instantly with a dark gaming mobile web app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-obsidian: #060608;
+  --color-surface: #0f0f14;
+  --color-surface-elevated: #17171f;
+  --color-brand-red: #ff2442;
+  --color-brand-pink: #ff2e93;
+  --color-brand-gold: #f5b942;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: #060608;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: #060608;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 36, 66, 0.14), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 90% 10%, rgba(255, 46, 147, 0.1), transparent 60%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.015) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.015) 25%, transparent 25%);
+  background-size: 100% 100%, 100% 100%, 14px 14px, 14px 14px;
+  overflow-x: hidden;
+}
+
+/* Custom dark dropdown arrow spacing */
+select {
+  color-scheme: dark;
+}
+
+/* Compositor-only progress fill animation */
+@keyframes barReveal {
+  from {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.animate-bar-reveal {
+  transform-origin: left center;
+  animation: barReveal 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cardFlash {
+  0% {
+    opacity: 0.65;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-in {
+  animation: cardFlash 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes toastSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.animate-toast {
+  animation: toastSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .animate-bar-reveal,
+  .animate-card-in,
+  .animate-toast {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}
