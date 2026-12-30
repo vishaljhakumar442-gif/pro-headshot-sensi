@@ -29,6 +29,12 @@ import { SavedPreset, SavedPresets } from './components/SavedPresets';
 const STORAGE_LAST_KEY = 'pro_headshot_sensi_last_v1';
 const STORAGE_PRESETS_KEY = 'pro_headshot_sensi_presets_v1';
 const LOGO_SRC = '/assets/aistudio/1798441766949_63beb045.png';
+const UNLOCK_CODE = 'Vishu11';
+const WHATSAPP_NUMBER = '918383984480';
+const UPI_ID = '8743885542@fam';
+const UNLOCK_PRICE = 25;
+
+
 
 interface StoredSelection {
   brandId: string;
