@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 const UNLOCK_CODE = 'Vishu11';
 const WHATSAPP_NUMBER = '918383984480';
-const UPI_ID = '8743885542';
+const UPI_ID = '8743885542@fam';
 
 const BRANDS = ['Redmi', 'Realme', 'Vivo', 'Oppo', 'Samsung', 'Poco', 'OnePlus', 'iPhone', 'Other'];
 const RAM_OPTIONS = ['2GB', '3GB', '4GB', '6GB', '8GB', '12GB+'];
@@ -14,20 +14,24 @@ interface Preset {
   ram: string;
   playstyle: string;
   scale: 100 | 200;
+  dpi: number;
+  fireButton: number;
   general: number;
   redDot: number;
   scope2x: number;
   scope4x: number;
   sniper: number;
-  freeLook: number;
+  freelook: number;
 }
 
 const loadLastSelection = () => {
   try {
     const saved = localStorage.getItem('sensi_last_selection');
-    return saved ? JSON.parse(saved) : { brand: 'Redmi', model: '', ram: '4GB', playstyle: 'One-Tap Headshot', scale: 100 };
+    return saved
+      ? JSON.parse(saved)
+      : { brand: 'Redmi', model: '', ram: '4GB', playstyle: 'One-Tap Headshot', scale: 200, dpi: 450, fireButton: 48 };
   } catch {
-    return { brand: 'Redmi', model: '', ram: '4GB', playstyle: 'One-Tap Headshot', scale: 100 };
+    return { brand: 'Redmi', model: '', ram: '4GB', playstyle: 'One-Tap Headshot', scale: 200, dpi: 450, fireButton: 48 };
   }
 };
 
@@ -46,19 +50,26 @@ export default function App() {
   const [model, setModel] = useState<string>(initial.model);
   const [ram, setRam] = useState<string>(initial.ram);
   const [playstyle, setPlaystyle] = useState<string>(initial.playstyle);
-  const [scale, setScale] = useState<100 | 200>(initial.scale || 100);
+  const [scale, setScale] = useState<100 | 200>(initial.scale || 200);
+  const [dpi, setDpi] = useState<number>(initial.dpi || 450);
+  const [fireButton, setFireButton] = useState<number>(initial.fireButton || 48);
 
   const [result, setResult] = useState<Preset | null>(null);
   const [savedPresets, setSavedPresets] = useState<Preset[]>(loadSavedPresets);
 
   // Unlock state
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => localStorage.getItem('pro_sensi_unlocked') === 'true');
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(
+    () => localStorage.getItem('pro_sensi_unlocked') === 'true'
+  );
   const [codeInput, setCodeInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    localStorage.setItem('sensi_last_selection', JSON.stringify({ brand, model, ram, playstyle, scale }));
-  }, [brand, model, ram, playstyle, scale]);
+    localStorage.setItem(
+      'sensi_last_selection',
+      JSON.stringify({ brand, model, ram, playstyle, scale, dpi, fireButton })
+    );
+  }, [brand, model, ram, playstyle, scale, dpi, fireButton]);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,8 +86,10 @@ export default function App() {
     const multiplier = scale === 200 ? 2 : 1;
     const ramBoost = ram === '2GB' || ram === '3GB' ? 4 : ram === '4GB' ? 2 : 0;
     const styleBoost = playstyle === 'One-Tap Headshot' ? 3 : playstyle === 'Close Range Rush' ? 1 : 0;
+    const dpiAdjust = dpi >= 600 ? -4 : dpi >= 450 ? -2 : 0;
 
-    const clamp = (val: number) => Math.min(100 * multiplier, Math.max(50 * multiplier, val));
+    const clamp = (val: number) =>
+      Math.min(100 * multiplier, Math.max(50 * multiplier, Math.round(val)));
 
     const newResult: Preset = {
       brand,
@@ -84,68 +97,86 @@ export default function App() {
       ram,
       playstyle,
       scale,
-      general: clamp((94 + ramBoost + styleBoost) * multiplier),
-      redDot: clamp((88 + ramBoost + styleBoost) * multiplier),
-      scope2x: clamp((79 + ramBoost) * multiplier),
+      dpi,
+      fireButton,
+      general: clamp((94 + ramBoost + styleBoost + dpiAdjust) * multiplier),
+      redDot: clamp((88 + ramBoost + styleBoost + dpiAdjust) * multiplier),
+      scope2x: clamp((79 + ramBoost + styleBoost) * multiplier),
       scope4x: clamp((69 + ramBoost) * multiplier),
       sniper: clamp(50 * multiplier),
-      freeLook: clamp(65 * multiplier),
+      freelook: clamp((65 + styleBoost) * multiplier),
     };
+
     setResult(newResult);
   };
 
-  const saveCurrentPreset = () => {
+  const savePreset = () => {
     if (!result) return;
-    const updated = [result, ...savedPresets].slice(0, 5);
+    const updated = [result, ...savedPresets].slice(0, 10);
     setSavedPresets(updated);
     localStorage.setItem('sensi_presets', JSON.stringify(updated));
   };
 
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, maine Pro Headshot Sensi ke liye payment kar diya hai. Mujhe Unlock Code chahiye.')}`;
+  const deletePreset = (index: number) => {
+    const updated = savedPresets.filter((_, i) => i !== index);
+    setSavedPresets(updated);
+    localStorage.setItem('sensi_presets', JSON.stringify(updated));
+  };
+
+  const copyUpi = () => {
+    navigator.clipboard?.writeText(UPI_ID);
+    alert(`UPI ID copied: ${UPI_ID}`);
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-4 font-sans flex flex-col items-center">
-      <div className="w-full max-w-md bg-slate-900 rounded-2xl p-5 shadow-xl border border-slate-800 relative">
-        <h1 className="text-2xl font-bold text-center text-orange-500 mb-1">
-          Pro Headshot Sensi
-        </h1>
-        <p className="text-xs text-slate-400 text-center mb-5">
-          Free Fire Device-Specific Sensitivity Generator
-        </p>
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 font-sans">
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Header */}
+        <header className="text-center space-y-2 py-4">
+          <span className="inline-block px-3 py-1 text-xs font-bold tracking-wider uppercase rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30">
+            Free Fire Pro Sensi
+          </span>
+          <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-orange-400 to-rose-500 bg-clip-text text-transparent">
+            Pro Headshot Sensitivity Generator
+          </h1>
+          <p className="text-sm text-slate-400">
+            Device, RAM, DPI aur Fire Button ke hisaab se best headshot settings
+          </p>
+        </header>
 
-        {/* Form */}
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs text-slate-300 mb-1">Phone Brand</label>
-            <select
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-            >
-              {BRANDS.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs text-slate-300 mb-1">Phone Model (Optional)</label>
-            <input
-              type="text"
-              placeholder="e.g. Redmi 15A 5G"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
+        {/* Main Card */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-300 mb-1">RAM</label>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Brand</label>
+              <select
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              >
+                {BRANDS.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Device Model</label>
+              <input
+                type="text"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder="e.g. Redmi 15A 5G"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">RAM</label>
               <select
                 value={ram}
                 onChange={(e) => setRam(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"
               >
                 {RAM_OPTIONS.map((r) => (
                   <option key={r} value={r}>{r}</option>
@@ -154,135 +185,198 @@ export default function App() {
             </div>
 
             <div>
-              <label className="block text-xs text-slate-300 mb-1">Sensi Scale</label>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Playstyle</label>
               <select
-                value={scale}
-                onChange={(e) => setScale(Number(e.target.value) as 100 | 200)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                value={playstyle}
+                onChange={(e) => setPlaystyle(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"
               >
-                <option value={100}>100 Scale (Old)</option>
-                <option value={200}>200 Scale (New)</option>
+                {PLAYSTYLES.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Custom DPI</label>
+              <input
+                type="number"
+                value={dpi}
+                min={320}
+                max={1000}
+                onChange={(e) => setDpi(Number(e.target.value) || 450)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Fire Button Size (%)</label>
+              <input
+                type="number"
+                value={fireButton}
+                min={30}
+                max={80}
+                onChange={(e) => setFireButton(Number(e.target.value) || 48)}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+              />
             </div>
           </div>
 
+          {/* Scale Switch */}
           <div>
-            <label className="block text-xs text-slate-300 mb-1">Playstyle</label>
-            <select
-              value={playstyle}
-              onChange={(e) => setPlaystyle(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm"
-            >
-              {PLAYSTYLES.map((p) => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
+            <label className="block text-xs font-semibold text-slate-400 mb-2">Sensitivity Scale</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setScale(100)}
+                className={`py-2 rounded-xl text-sm font-bold border transition ${
+                  scale === 100
+                    ? 'bg-orange-500 border-orange-400 text-white'
+                    : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-600'
+                }`}
+              >
+                100 Scale (Old)
+              </button>
+              <button
+                type="button"
+                onClick={() => setScale(200)}
+                className={`py-2 rounded-xl text-sm font-bold border transition ${
+                  scale === 200
+                    ? 'bg-orange-500 border-orange-400 text-white'
+                    : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-600'
+                }`}
+              >
+                200 Scale (New)
+              </button>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={generateSensi}
-            className="w-full bg-orange-600 hover:bg-orange-500 text-white font-semibold py-2.5 rounded-lg transition mt-2"
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-400 hover:to-rose-400 font-bold text-white shadow-lg transition active:scale-[0.98]"
           >
-            Generate Sensitivity
+            Generate Best Sensitivity
           </button>
         </div>
 
-        {/* Result Box */}
+        {/* Result Card */}
         {result && (
-          <div className="mt-5 p-4 bg-slate-800 rounded-xl border border-slate-700">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="font-semibold text-sm text-orange-400">
-                {result.model} ({result.ram})
-              </h2>
+          <div className="relative bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl overflow-hidden">
+            {!isUnlocked && (
+              <div className="absolute inset-0 z-10 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <h2 className="text-xl font-bold text-orange-400">Premium Settings Locked</h2>
+                <p className="text-xs text-slate-300 max-w-xs">
+                  Unlock code lene ke liye UPI par payment karein aur WhatsApp par screenshot bhejein.
+                </p>
+
+                <div className="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">UPI ID:</span>
+                    <button
+                      type="button"
+                      onClick={copyUpi}
+                      className="font-mono font-bold text-emerald-400 hover:underline"
+                    >
+                      {UPI_ID} (Copy)
+                    </button>
+                  </div>
+                  <a
+                    href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hi%2C%20I%20want%20Pro%20Headshot%20Sensi%20unlock%20code`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition"
+                  >
+                    WhatsApp par Code Lein
+                  </a>
+                </div>
+
+                <form onSubmit={handleUnlock} className="w-full max-w-xs space-y-2">
+                  <input
+                    type="text"
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value)}
+                    placeholder="Enter Unlock Code"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:border-orange-500"
+                  />
+                  {errorMsg && <p className="text-xs text-rose-400">{errorMsg}</p>}
+                  <button
+                    type="submit"
+                    className="w-full py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-sm font-bold text-white transition"
+                  >
+                    Unlock Now
+                  </button>
+                </form>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-lg text-white">{result.model}</h3>
+                <p className="text-xs text-slate-400">
+                  {result.ram} • {result.playstyle} • {result.scale} Scale
+                </p>
+              </div>
               <button
-                onClick={saveCurrentPreset}
-                className="text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded"
+                type="button"
+                onClick={savePreset}
+                className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-400"
               >
-                Save
+                Save Preset
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="bg-slate-900 p-2 rounded flex justify-between">
-                <span className="text-slate-400">General</span>
-                <span className="font-bold">{result.general}</span>
-              </div>
-              <div className="bg-slate-900 p-2 rounded flex justify-between">
-                <span className="text-slate-400">Red Dot</span>
-                <span className="font-bold">{result.redDot}</span>
-              </div>
-              <div className="bg-slate-900 p-2 rounded flex justify-between">
-                <span className="text-slate-400">2x Scope</span>
-                <span className="font-bold">{result.scope2x}</span>
-              </div>
-              <div className="bg-slate-900 p-2 rounded flex justify-between">
-                <span className="text-slate-400">4x Scope</span>
-                <span className="font-bold">{result.scope4x}</span>
-              </div>
-              <div className="bg-slate-900 p-2 rounded flex justify-between">
-                <span className="text-slate-400">Sniper</span>
-                <span className="font-bold">{result.sniper}</span>
-              </div>
-              <div className="bg-slate-900 p-2 rounded flex justify-between">
-                <span className="text-slate-400">Free Look</span>
-                <span className="font-bold">{result.freeLook}</span>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* Saved Presets */}
-        {savedPresets.length > 0 && (
-          <div className="mt-5">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase mb-2">Saved Presets</h3>
-            <div className="space-y-2">
-              {savedPresets.map((p, idx) => (
-                <div key={idx} className="text-xs bg-slate-800/70 p-2.5 rounded-lg flex justify-between items-center border border-slate-700/50">
-                  <span>{p.model} ({p.ram})</span>
-                  <span className="text-orange-400 font-semibold">Gen: {p.general} | RD: {p.redDot}</span>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {[
+                { label: 'General', val: result.general },
+                { label: 'Red Dot', val: result.redDot },
+                { label: '2x Scope', val: result.scope2x },
+                { label: '4x Scope', val: result.scope4x },
+                { label: 'Sniper Scope', val: result.sniper },
+                { label: 'Free Look', val: result.freelook },
+                { label: 'DPI', val: result.dpi },
+                { label: 'Fire Button', val: `${result.fireButton}%` },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="bg-slate-800/80 border border-slate-700/70 rounded-xl p-3 text-center"
+                >
+                  <div className="text-[11px] text-slate-400 uppercase tracking-wide">{item.label}</div>
+                  <div className="text-2xl font-extrabold text-orange-400 mt-1">{item.val}</div>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* Locked Overlay */}
-        {!isUnlocked && (
-          <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-sm rounded-2xl p-6 flex flex-col justify-center items-center text-center z-10">
-            <h2 className="text-xl font-bold text-orange-500 mb-2">App Locked hai</h2>
-            <p className="text-xs text-slate-300 mb-4">
-              Unlock code lene ke liye UPI par payment karein aur WhatsApp par screenshot bhejein.
-            </p>
-
-            <div className="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 mb-4 text-xs">
-              <p className="text-slate-400 mb-1">UPI ID / PhonePe / Paytm:</p>
-              <p className="text-base font-bold text-green-400 tracking-wider">{UPI_ID}</p>
+        {/* Saved Presets */}
+        {savedPresets.length > 0 && (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h3 className="font-bold text-sm text-slate-300 uppercase tracking-wider">Saved Presets</h3>
+            <div className="space-y-2">
+              {savedPresets.map((p, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between bg-slate-800/60 border border-slate-700/60 rounded-xl p-3 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-slate-200">
+                      {p.model} ({p.ram}) — {p.playstyle}
+                    </div>
+                    <div className="text-slate-400 mt-0.5">
+                      Gen: {p.general} | RD: {p.redDot} | DPI: {p.dpi} | Fire: {p.fireButton}%
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deletePreset(idx)}
+                    className="text-rose-400 hover:text-rose-300 font-semibold px-2 py-1"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
             </div>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full bg-green-600 hover:bg-green-500 text-white font-semibold py-2 rounded-lg text-sm mb-4 transition"
-            >
-              WhatsApp par Code Lein
-            </a>
-
-            <form onSubmit={handleUnlock} className="w-full space-y-2">
-              <input
-                type="text"
-                placeholder="Unlock Code dalein"
-                value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-center"
-              />
-              {errorMsg && <p className="text-xs text-red-400">{errorMsg}</p>}
-              <button
-                type="submit"
-                className="w-full bg-orange-600 hover:bg-orange-500 text-white font-semibold py-2 rounded-lg text-sm transition"
-              >
-                Unlock App
-              </button>
-            </form>
           </div>
         )}
       </div>
